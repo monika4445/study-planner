@@ -7,7 +7,7 @@ import { useCurrentPath } from '../../hooks/useReturnPath.js'
 import { Badge } from '../ui/Badge.jsx'
 import { SubjectChip } from '../ui/SubjectChip.jsx'
 
-export function AssignmentItem({ assignment, subject, today }) {
+export function AssignmentItem({ assignment, subject, showSubject, today }) {
   const { setAssignmentDone } = usePlanner()
   const currentPath = useCurrentPath()
   const [isSaving, setIsSaving] = useState(false)
@@ -43,7 +43,7 @@ export function AssignmentItem({ assignment, subject, today }) {
           {assignment.title}
         </Link>
         <div className="task__meta">
-          {subject && <SubjectChip subject={subject} />}
+          {showSubject && (subject ? <SubjectChip subject={subject} /> : <Badge tone="warning">No subject</Badge>)}
           <span className="task__date">{formatDate(assignment.deadline)}</span>
           <Badge tone={deadline.tone}>{deadline.label}</Badge>
           {assignment.status === 'in-progress' && (

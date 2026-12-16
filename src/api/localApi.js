@@ -1,10 +1,13 @@
 import { todayISO } from '../domain/dates.js'
-import { ApiError } from './errors.js'
+import { isValidPlannerData } from '../domain/plannerData.js'
+import { ApiError, conflictError, notFoundError } from './errors.js'
 import { createId } from './ids.js'
 import { request } from './request.js'
 import { buildSeedData } from './seed.js'
 
 export const STORAGE_KEY = 'study-planner/v1'
+
+const damagedError = () => new ApiError('Your saved planner data is damaged and cannot be read.', { code: 'damaged' })
 
 export function createLocalApi({ getStorage, seedUrl }) {
   function openStorage() {
@@ -22,11 +25,9 @@ export function createLocalApi({ getStorage, seedUrl }) {
     try {
       data = JSON.parse(saved)
     } catch {
-      data = null
+      throw damagedError()
     }
-    if (!Array.isArray(data?.subjects) || !Array.isArray(data?.assignments)) {
-      throw new ApiError('Your saved planner data is damaged and cannot be read.')
-    }
+    if (!isValidPlannerData(data)) throw damagedError()
     return { subjects: data.subjects, assignments: data.assignments }
   }
 
@@ -50,20 +51,23 @@ export function createLocalApi({ getStorage, seedUrl }) {
       const saved = read()
       if (saved) return saved
       const data = buildSeedData(await request(seedUrl), todayISO())
+      if (!isValidPlannerData(data)) throw new ApiError('The demo data could not be read.')
       write(data)
       return data
     },
     create: (collection, values) =>
       mutate((data) => {
-        const item = { ...values, id: createId() }
+        const item = { ...values, id: createId(), version: 1 }
         data[collection].push(item)
         return item
       }),
-    update: (collection, id, values) =>
+    update: (collection, id, values, expectedVersion) =>
       mutate((data) => {
         const index = data[collection].findIndex((item) => item.id === id)
-        if (index === -1) throw new ApiError('This item no longer exists. It may have been deleted.')
-        data[collection][index] = { ...values, id }
+        if (index === -1) throw notFoundError()
+        const current = data[collection][index]
+        if ((current.version ?? 0) !== expectedVersion) throw conflictError()
+        data[collection][index] = { ...current, ...values, id, version: expectedVersion + 1 }
         return data[collection][index]
       }),
     remove: (collection, id) =>
@@ -73,5 +77,16 @@ export function createLocalApi({ getStorage, seedUrl }) {
           data.assignments = data.assignments.filter((assignment) => assignment.subjectId !== id)
         }
       }),
+    exportSavedData: () => openStorage().getItem(STORAGE_KEY),
+    async resetSavedData() {
+      openStorage().removeItem(STORAGE_KEY)
+    },
+    subscribe(onChange) {
+      const handleStorage = (event) => {
+        if (event.key === STORAGE_KEY || event.key === null) onChange()
+      }
+      window.addEventListener('storage', handleStorage)
+      return () => window.removeEventListener('storage', handleStorage)
+    },
   }
 }

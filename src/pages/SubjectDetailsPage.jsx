@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AssignmentList } from '../components/assignments/AssignmentList.jsx'
 import { ConfirmDelete } from '../components/ui/ConfirmDelete.jsx'
@@ -8,6 +8,7 @@ import { StateMessage } from '../components/ui/StateMessage.jsx'
 import { isDone, sortByDeadline, summarize } from '../domain/assignments.js'
 import { plural } from '../domain/text.js'
 import { usePlanner } from '../hooks/usePlanner.js'
+import { useLeaveAfter } from '../hooks/useLeaveAfter.js'
 import { useGoBack } from '../hooks/useReturnPath.js'
 import { useToday } from '../hooks/useToday.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
@@ -19,7 +20,7 @@ export function SubjectDetailsPage() {
   const assignments = assignmentsBySubject.get(subjectId)
   const today = useToday()
   const goBack = useGoBack('/subjects')
-  const [isLeaving, setIsLeaving] = useState(false)
+  const { isLeaving, leaveAfter } = useLeaveAfter(goBack)
 
   const { open, done, summary } = useMemo(() => {
     const sorted = sortByDeadline(assignments ?? [])
@@ -92,21 +93,17 @@ export function SubjectDetailsPage() {
           Delete this subject
         </h2>
         <p className="danger-zone__text">
-          This also deletes its {plural(summary.total, 'assignment')}. It cannot be undone.
+          {summary.total > 0 ? `This also deletes its ${plural(summary.total, 'assignment')}. ` : ''}It cannot be
+          undone.
         </p>
         <ConfirmDelete
           buttonLabel="Delete subject"
-          question={`Delete "${subject.name}" and its ${plural(summary.total, 'assignment')}?`}
-          onConfirm={async () => {
-            setIsLeaving(true)
-            try {
-              await deleteSubject(subject.id)
-            } catch (error) {
-              setIsLeaving(false)
-              throw error
-            }
-            goBack()
-          }}
+          question={
+            summary.total > 0
+              ? `Delete "${subject.name}" and its ${plural(summary.total, 'assignment')}?`
+              : `Delete "${subject.name}"?`
+          }
+          onConfirm={() => leaveAfter(() => deleteSubject(subject.id))}
         />
       </section>
     </>

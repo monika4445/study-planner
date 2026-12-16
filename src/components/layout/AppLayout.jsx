@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { PlannerGate } from './PlannerGate.jsx'
 
 const NAV_ITEMS = [
@@ -7,6 +8,7 @@ const NAV_ITEMS = [
 ]
 
 export function AppLayout() {
+  const { pathname } = useLocation()
   return (
     <div className="app">
       <a className="skip-link" href="#main">
@@ -39,9 +41,11 @@ export function AppLayout() {
         </div>
       </header>
       <main id="main" className="container" tabIndex={-1}>
-        <PlannerGate>
-          <Outlet />
-        </PlannerGate>
+        <ErrorBoundary key={pathname}>
+          <PlannerGate>
+            <Outlet />
+          </PlannerGate>
+        </ErrorBoundary>
       </main>
     </div>
   )

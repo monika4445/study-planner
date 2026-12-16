@@ -9,12 +9,20 @@ import {
   summarize,
   validateAssignment,
   withDone,
+  statusChange,
   emptyAssignmentValues,
 } from './assignments.js'
 
 describe('completionPercent', () => {
   it('is 0% for an empty list', () => {
     expect(completionPercent([])).toBe(0)
+  })
+
+  it('never shows 100% while an assignment is still open', () => {
+    const list = Array.from({ length: 200 }, (_, index) =>
+      assignment({ id: String(index), status: index === 0 ? 'todo' : 'done' }),
+    )
+    expect(completionPercent(list)).toBe(99)
   })
 
   it('is 75% when three of four assignments are done', () => {
@@ -97,12 +105,32 @@ describe('withDone', () => {
     expect(done.status).toBe('done')
     const undone = withDone(done, false)
     expect(undone.status).toBe('in-progress')
-    expect(undone).not.toHaveProperty('statusBeforeDone')
+    expect(undone.statusBeforeDone).toBeNull()
   })
 
   it('goes back to "To do" when there is no earlier status to restore', () => {
     expect(withDone(assignment({ status: 'done' }), false).status).toBe('todo')
     expect(withDone(assignment({ status: 'done', statusBeforeDone: 'done' }), false).status).toBe('todo')
+  })
+})
+
+describe('statusChange', () => {
+  it('remembers the earlier status when the form marks an assignment done', () => {
+    expect(statusChange(assignment({ status: 'in-progress' }), 'done')).toEqual({
+      status: 'done',
+      statusBeforeDone: 'in-progress',
+    })
+  })
+
+  it('keeps the remembered status when the status does not change', () => {
+    const done = assignment({ status: 'done', statusBeforeDone: 'in-progress' })
+    expect(statusChange(done, 'done').statusBeforeDone).toBe('in-progress')
+  })
+
+  it('forgets it when the assignment is no longer done', () => {
+    expect(
+      statusChange(assignment({ status: 'done', statusBeforeDone: 'in-progress' }), 'todo').statusBeforeDone,
+    ).toBeNull()
   })
 })
 

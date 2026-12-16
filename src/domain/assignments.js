@@ -21,17 +21,21 @@ export const isDone = (assignment) => assignment.status === 'done'
 
 const OPEN_STATUSES = STATUS_OPTIONS.filter((option) => option.value !== 'done').map((option) => option.value)
 
+export function statusChange(current, status) {
+  if (current && status === current.status) return { status, statusBeforeDone: current.statusBeforeDone ?? null }
+  return { status, statusBeforeDone: status === 'done' ? (current?.status ?? null) : null }
+}
+
 export function withDone(assignment, done) {
-  if (done) return { ...assignment, status: 'done', statusBeforeDone: assignment.status }
-  const { statusBeforeDone, ...rest } = assignment
-  return { ...rest, status: OPEN_STATUSES.includes(statusBeforeDone) ? statusBeforeDone : 'todo' }
+  const restored = OPEN_STATUSES.includes(assignment.statusBeforeDone) ? assignment.statusBeforeDone : 'todo'
+  return { ...assignment, ...statusChange(assignment, done ? 'done' : restored) }
 }
 
 export const isOverdue = (assignment, today) => !isDone(assignment) && assignment.deadline < today
 
 export function completionPercent(assignments) {
   if (assignments.length === 0) return 0
-  return Math.round((assignments.filter(isDone).length / assignments.length) * 100)
+  return Math.floor((assignments.filter(isDone).length / assignments.length) * 100)
 }
 
 export const ASSIGNMENT_FILTERS = [

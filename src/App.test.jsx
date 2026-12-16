@@ -43,6 +43,31 @@ describe('Assignments page', () => {
     expect(await screen.findByText('In progress')).toBeInTheDocument()
   })
 
+  it('keeps the earlier status after editing a done assignment', async () => {
+    const data = {
+      subjects: [subject()],
+      assignments: [assignment({ id: 'e', title: 'Essay', status: 'in-progress' })],
+    }
+    const { user } = renderApp({ history: ['/assignments?status=all'], data })
+    await user.click(await screen.findByRole('checkbox', { name: 'Mark "Essay" as done' }))
+    await user.click(screen.getByRole('link', { name: 'Essay' }))
+    const title = screen.getByLabelText(/Title/)
+    await user.clear(title)
+    await user.type(title, 'Final essay')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Mark "Final essay" as not done' }))
+
+    expect(await screen.findByText('In progress')).toBeInTheDocument()
+  })
+
+  it('marks an assignment whose subject is missing', async () => {
+    renderApp({
+      route: '/assignments',
+      data: { subjects: [subject()], assignments: [assignment({ subjectId: 'gone' })] },
+    })
+    expect(await screen.findByText('No subject')).toBeInTheDocument()
+  })
+
   it('shows only overdue assignments when the Overdue filter is chosen', async () => {
     const { user } = renderApp({ route: '/assignments', data: fourAssignments })
     await user.click(await screen.findByRole('radio', { name: /Overdue/ }))
@@ -93,7 +118,15 @@ describe('Loading', () => {
     const api = createLocalApi({ getStorage: () => storage, seedUrl: '/api/seed.json' })
     vi.spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(jsonResponse(fourAssignments))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          subjects: fourAssignments.subjects,
+          assignments: fourAssignments.assignments.map(({ deadline: _deadline, ...item }) => ({
+            ...item,
+            dueInDays: 1,
+          })),
+        }),
+      )
     const { user } = renderApp({ route: '/assignments', api })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server')
@@ -206,6 +239,74 @@ describe('Assignments CRUD', () => {
   it('shows a clear message for a subject that does not exist', async () => {
     renderApp({ route: '/subjects/unknown', data: fourAssignments })
     expect(await screen.findByText('We could not find this subject')).toBeInTheDocument()
+  })
+})
+
+describe('Damaged data', () => {
+  it('offers a backup and a fresh start instead of a blank page', async () => {
+    const storage = createMemoryStorage()
+    storage.setItem('study-planner/v1', '{"subjects": [], "assignments": [{"id": "x"}]}')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({ subjects: [subject()], assignments: [{ ...assignment({ title: 'Demo task' }), dueInDays: 2 }] }),
+    )
+    const { user } = renderApp({ route: '/assignments', storage })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('damaged')
+    expect(screen.getByRole('button', { name: 'Download a copy of the saved data' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, start over' }))
+
+    expect(await screen.findByRole('link', { name: 'Demo task' })).toBeInTheDocument()
+  })
+})
+
+describe('Changes from another tab or device', () => {
+  function changeInOtherTab(storage, change) {
+    const data = JSON.parse(storage.getItem('study-planner/v1'))
+    change(data)
+    storage.setItem('study-planner/v1', JSON.stringify(data))
+  }
+
+  it('does not overwrite a newer change and lets the user load the latest version', async () => {
+    const storage = createMemoryStorage(fourAssignments)
+    const { user } = renderApp({ route: '/assignments/4/edit', storage })
+    const title = await screen.findByLabelText(/Title/)
+    changeInOtherTab(storage, (data) => Object.assign(data.assignments[3], { title: 'Changed elsewhere', version: 1 }))
+
+    await user.clear(title)
+    await user.type(title, 'My change')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText(/changed in another tab or on another device/)).toBeInTheDocument()
+    expect(JSON.parse(storage.getItem('study-planner/v1')).assignments[3].title).toBe('Changed elsewhere')
+
+    await user.click(screen.getByRole('button', { name: 'Load the latest version' }))
+    expect(screen.getByLabelText(/Title/)).toHaveValue('Changed elsewhere')
+    await user.clear(screen.getByLabelText(/Title/))
+    await user.type(screen.getByLabelText(/Title/), 'My change')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await screen.findByRole('heading', { name: 'Assignments' })
+    expect(JSON.parse(storage.getItem('study-planner/v1')).assignments[3].title).toBe('My change')
+  })
+
+  it('says so when the item was deleted elsewhere', async () => {
+    const storage = createMemoryStorage(fourAssignments)
+    const { user } = renderApp({ route: '/assignments/4/edit', storage })
+    await screen.findByLabelText(/Title/)
+    changeInOtherTab(storage, (data) => data.assignments.pop())
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('We could not find this assignment')).toBeInTheDocument()
+  })
+
+  it('shows changes from another tab without a reload', async () => {
+    const storage = createMemoryStorage(fourAssignments)
+    renderApp({ route: '/assignments', storage })
+    await screen.findByRole('link', { name: 'Project' })
+    changeInOtherTab(storage, (data) => Object.assign(data.assignments[3], { title: 'Renamed elsewhere', version: 1 }))
+
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'study-planner/v1' })))
+    expect(await screen.findByRole('link', { name: 'Renamed elsewhere' })).toBeInTheDocument()
   })
 })
 

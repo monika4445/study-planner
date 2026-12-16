@@ -9,7 +9,8 @@ export function AssignmentList({ assignments, today, label, showSubject = true }
         <AssignmentItem
           key={assignment.id}
           assignment={assignment}
-          subject={showSubject ? subjectsById.get(assignment.subjectId) : null}
+          subject={subjectsById.get(assignment.subjectId)}
+          showSubject={showSubject}
           today={today}
         />
       ))}

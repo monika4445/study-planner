@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { assignment, createMemoryStorage, jsonResponse, subject } from '../test/fixtures.js'
 import { createLocalApi, STORAGE_KEY } from './localApi.js'
 
+const { id: _id, ...assignmentValues } = assignment()
+
 function seedResponse() {
   return jsonResponse({
     subjects: [subject()],
@@ -38,10 +40,11 @@ describe('createLocalApi', () => {
     const storage = createMemoryStorage({ subjects: [subject()], assignments: [] })
     const api = createLocalApi({ getStorage: () => storage, seedUrl: '/api/seed.json' })
 
-    const created = await api.create('assignments', { ...assignment(), id: undefined })
-    expect(created.id).toBeTruthy()
+    const created = await api.create('assignments', assignmentValues)
+    expect(created).toMatchObject({ id: expect.any(String), version: 1 })
 
-    await api.update('assignments', created.id, { ...created, title: 'Renamed' })
+    const updated = await api.update('assignments', created.id, { title: 'Renamed' }, 1)
+    expect(updated).toMatchObject({ title: 'Renamed', deadline: created.deadline, version: 2 })
     expect((await api.loadAll()).assignments[0].title).toBe('Renamed')
 
     await api.remove('assignments', created.id)
@@ -83,6 +86,56 @@ describe('createLocalApi', () => {
   it('refuses to update a record that no longer exists', async () => {
     const storage = createMemoryStorage({ subjects: [], assignments: [] })
     const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
-    await expect(api.update('subjects', 'missing', subject())).rejects.toThrow('no longer exists')
+    await expect(api.update('subjects', 'missing', subject(), 0)).rejects.toMatchObject({ code: 'not-found' })
+  })
+
+  it('refuses an update based on an older version, so changes from another tab are not lost', async () => {
+    const storage = createMemoryStorage({ subjects: [subject({ version: 3 })], assignments: [] })
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
+    await expect(api.update('subjects', 'math', { name: 'Stale' }, 2)).rejects.toMatchObject({ code: 'conflict' })
+    expect((await api.loadAll()).subjects[0].name).toBe('Calculus II')
+  })
+
+  it('treats records saved before versions existed as version 0', async () => {
+    const storage = createMemoryStorage({ subjects: [subject()], assignments: [] })
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
+    await expect(api.update('subjects', 'math', { name: 'New name' }, 0)).resolves.toMatchObject({ version: 1 })
+  })
+
+  it('reports one damaged record instead of crashing the app', async () => {
+    const storage = createMemoryStorage({
+      subjects: [],
+      assignments: [{ id: 'x', subjectId: 's', title: 'No deadline', status: 'todo', priority: 'medium' }],
+    })
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
+    await expect(api.loadAll()).rejects.toMatchObject({ code: 'damaged' })
+  })
+
+  it('does not overwrite damaged data when saving', async () => {
+    const storage = createMemoryStorage()
+    storage.setItem(STORAGE_KEY, '{oops')
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
+    await expect(api.create('subjects', subject())).rejects.toMatchObject({ code: 'damaged' })
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+  })
+
+  it('can export and then reset damaged data', async () => {
+    const storage = createMemoryStorage()
+    storage.setItem(STORAGE_KEY, '{oops')
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
+    expect(api.exportSavedData()).toBe('{oops')
+    await api.resetSavedData()
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('tells the app when another tab changes the saved data', () => {
+    const api = createLocalApi({ getStorage: () => createMemoryStorage(), seedUrl: '' })
+    const onChange = vi.fn()
+    const unsubscribe = api.subscribe(onChange)
+    window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'something-else' }))
+    unsubscribe()
+    window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }))
+    expect(onChange).toHaveBeenCalledTimes(1)
   })
 })

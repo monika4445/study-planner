@@ -63,7 +63,7 @@ There are two ways to run it:
    npm run dev:api  # terminal 2: the app sends GET, POST, PUT and DELETE requests
    ```
 
-   The data is saved in `db.json`. To start over, delete `db.json` and run `npm run api` again. To use another server, set `VITE_API_URL` to its address.
+   The data is saved in `db.json`. To start over, delete `db.json` and run `npm run api` again. To use another server, set `VITE_API_URL` to its address. The server must follow the contract in [docs/api.md](docs/api.md).
 
 Endpoints used in REST mode:
 
@@ -71,9 +71,11 @@ Endpoints used in REST mode:
 | --- | --- | --- |
 | GET | `/subjects`, `/assignments` | Load all data |
 | POST | `/subjects`, `/assignments` | Add |
-| PUT | `/subjects/:id`, `/assignments/:id` | Edit |
-| DELETE | `/subjects/:id?_dependent=assignments` | Delete a subject and its assignments in one request |
+| GET, then PATCH | `/subjects/:id`, `/assignments/:id` | Edit, only if nobody changed it in the meantime |
+| DELETE | `/subjects/:id?_dependent=assignments` | Delete a subject and its assignments |
 | DELETE | `/assignments/:id` | Delete an assignment |
+
+Every record has a `version` number. A save is refused if the record changed in another tab or on another device since you opened it; the app then shows **Load the latest version** instead of overwriting the other change. The app also refreshes its data when you come back to the tab, and in browser-storage mode as soon as another tab saves.
 
 The app shows a separate screen for loading, for an error (with a **Try again** button) and for an empty result.
 
@@ -127,6 +129,7 @@ scripts/        Creates db.json for the REST API
 ## How React state is organized
 
 - **Shared state** (subjects, assignments, loading status) lives in `PlannerProvider` (`src/context`), because the lists, details, forms and progress all need the same data. A reducer handles every change in one place.
+- **Data checks:** every record that is loaded is checked with the same rules as the forms (`src/domain/plannerData.js`). Damaged saved data shows a screen to download a copy and start over, and an error boundary shows a message instead of a blank page if anything else fails.
 - **Local state** stays inside the component that needs it: form values and errors (`useForm`), the open delete confirmation, the saving state of one checkbox.
 - **Filters** live in the address bar (`useUrlFilters`), so they survive Back and can be shared as a link.
 - **useMemo** keeps filtered, sorted and counted lists from being recalculated on every render.
@@ -135,7 +138,9 @@ scripts/        Creates db.json for the REST API
 
 ## Known limits
 
-- In browser-storage mode, data lives in one browser. If the app is open in two tabs, the last save wins; refresh a tab to see changes made in the other.
+- In browser-storage mode, data lives in one browser.
+- The live app is published on `monika4445.github.io`. Browsers share saved data between all sites on one address, so other GitHub Pages projects of the same account could read it. The data is not sensitive; for real use, publish the app on its own domain.
+- json-server has no built-in version check, so in REST mode the check happens in two steps (read, then write). Two saves in the same split second could still both pass. A production server should check the version itself (`If-Match` header).
 - Dates have no time of day: an assignment becomes overdue the day after its deadline. The app moves to the new day at midnight even if it stays open.
 
 ## Accessibility

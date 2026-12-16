@@ -10,12 +10,14 @@ export function useReturnPath(fallback) {
   return useLocation().state?.from ?? fallback
 }
 
+function hasPreviousAppPage() {
+  return (window.history.state?.idx ?? 0) > 0
+}
+
 export function useGoBack(fallback) {
   const navigate = useNavigate()
-  const location = useLocation()
-  const cameFromApp = location.key !== 'default'
   return useCallback(
-    () => (cameFromApp ? navigate(-1) : navigate(fallback, { replace: true })),
-    [cameFromApp, navigate, fallback],
+    () => (hasPreviousAppPage() ? navigate(-1) : navigate(fallback, { replace: true })),
+    [navigate, fallback],
   )
 }

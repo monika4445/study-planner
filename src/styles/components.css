@@ -307,3 +307,27 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.conflict {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 760px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
+}
+
+.conflict__text {
+  font-weight: 600;
+  color: var(--color-warning);
+}

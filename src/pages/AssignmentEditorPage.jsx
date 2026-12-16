@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AssignmentForm } from '../components/assignments/AssignmentForm.jsx'
 import { ConfirmDelete } from '../components/ui/ConfirmDelete.jsx'
+import { ConflictNotice } from '../components/ui/ConflictNotice.jsx'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { StateMessage } from '../components/ui/StateMessage.jsx'
-import { assignmentToValues, emptyAssignmentValues, valuesToAssignment } from '../domain/assignments.js'
+import { assignmentToValues, emptyAssignmentValues, statusChange, valuesToAssignment } from '../domain/assignments.js'
 import { sortSubjectsByName } from '../domain/subjects.js'
+import { useEditSession } from '../hooks/useEditSession.js'
+import { useLeaveAfter } from '../hooks/useLeaveAfter.js'
 import { usePlanner } from '../hooks/usePlanner.js'
 import { useGoBack, useReturnPath } from '../hooks/useReturnPath.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
@@ -19,7 +22,8 @@ export function AssignmentEditorPage() {
   const presetSubject = searchParams.get('subject')
   const backTo = useReturnPath(subjectsById.has(presetSubject) ? `/subjects/${presetSubject}` : '/assignments')
   const goBack = useGoBack(backTo)
-  const [isLeaving, setIsLeaving] = useState(false)
+  const { isLeaving, leaveAfter } = useLeaveAfter(goBack)
+  const session = useEditSession(assignment)
 
   if (assignmentId && !assignment) return isLeaving ? null : <NotFoundPage what="assignment" />
 
@@ -27,7 +31,7 @@ export function AssignmentEditorPage() {
     <PageHeader
       title={assignment ? 'Edit assignment' : 'New assignment'}
       description={assignment ? assignment.title : 'Add homework, a project or an exam with its deadline.'}
-      back={{ to: backTo, label: 'Back' }}
+      back={{ to: backTo, label: 'Back', returns: true }}
     />
   )
 
@@ -57,15 +61,16 @@ export function AssignmentEditorPage() {
   return (
     <>
       {header}
+      {session.hasConflict && <ConflictNotice what="assignment" onLoadLatest={session.loadLatest} />}
       <AssignmentForm
-        key={assignmentId ?? 'new'}
+        key={session.formKey}
         initialValues={assignment ? assignmentToValues(assignment) : emptyAssignmentValues(defaultSubjectId)}
         subjects={sortedSubjects}
         submitLabel={assignment ? 'Save changes' : 'Add assignment'}
         onCancel={goBack}
         onSubmit={async (values) => {
-          await saveAssignment(valuesToAssignment(values), assignment?.id)
-          goBack()
+          const changes = { ...valuesToAssignment(values), ...statusChange(assignment, values.status) }
+          if (await session.runSave(() => saveAssignment(changes, session.target))) goBack()
         }}
       />
       {assignment && (
@@ -77,16 +82,7 @@ export function AssignmentEditorPage() {
           <ConfirmDelete
             buttonLabel="Delete assignment"
             question={`Delete "${assignment.title}"?`}
-            onConfirm={async () => {
-              setIsLeaving(true)
-              try {
-                await deleteAssignment(assignment.id)
-              } catch (error) {
-                setIsLeaving(false)
-                throw error
-              }
-              goBack()
-            }}
+            onConfirm={() => leaveAfter(() => deleteAssignment(assignment.id))}
           />
         </section>
       )}
