@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "api": "node scripts/create-db.js && json-server --watch db.json --port 3001",
+    "api": "node scripts/create-db.js && node scripts/server.js",
     "dev:api": "VITE_API_URL=http://localhost:3001 vite",
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src scripts"

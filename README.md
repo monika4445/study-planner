@@ -39,15 +39,15 @@ npm run dev
 
 Then open the address it prints (usually http://localhost:5173).
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Starts the app, saving data in the browser |
-| `npm run api` | Starts the local REST API on http://localhost:3001 |
-| `npm run dev:api` | Starts the app using that REST API |
-| `npm test` | Runs all tests once |
-| `npm run test:watch` | Runs the tests again on every change |
-| `npm run lint` | Checks the code for mistakes |
-| `npm run build` | Builds the app for publishing into `dist/` |
+| Command              | What it does                                       |
+| -------------------- | -------------------------------------------------- |
+| `npm run dev`        | Starts the app, saving data in the browser         |
+| `npm run api`        | Starts the local REST API on http://localhost:3001 |
+| `npm run dev:api`    | Starts the app using that REST API                 |
+| `npm test`           | Runs all tests once                                |
+| `npm run test:watch` | Runs the tests again on every change               |
+| `npm run lint`       | Checks the code for mistakes                       |
+| `npm run build`      | Builds the app for publishing into `dist/`         |
 
 ## API and where data is stored
 
@@ -63,17 +63,17 @@ There are two ways to run it:
    npm run dev:api  # terminal 2: the app sends GET, POST, PUT and DELETE requests
    ```
 
-   The data is saved in `db.json`. To start over, delete `db.json` and run `npm run api` again. To use another server, set `VITE_API_URL` to its address. The server must follow the contract in [docs/api.md](docs/api.md).
+   The data is saved in `db.json`. To start over, delete `db.json` and run `npm run api` again. To use another server, set `VITE_API_URL` to its address. The server must follow the contract in [docs/api.md](docs/api.md). `npm run api` starts json-server with a small addition (`scripts/server.js`) that checks the version and saves in one step.
 
 Endpoints used in REST mode:
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/subjects`, `/assignments` | Load all data |
-| POST | `/subjects`, `/assignments` | Add |
-| GET, then PATCH | `/subjects/:id`, `/assignments/:id` | Edit, only if nobody changed it in the meantime |
-| DELETE | `/subjects/:id?_dependent=assignments` | Delete a subject and its assignments |
-| DELETE | `/assignments/:id` | Delete an assignment |
+| Method                           | Path                                   | Purpose                                         |
+| -------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| GET                              | `/subjects`, `/assignments`            | Load all data                                   |
+| POST                             | `/subjects`, `/assignments`            | Add                                             |
+| PATCH with `If-Match: <version>` | `/subjects/:id`, `/assignments/:id`    | Edit, only if nobody changed it in the meantime |
+| DELETE                           | `/subjects/:id?_dependent=assignments` | Delete a subject and its assignments            |
+| DELETE                           | `/assignments/:id`                     | Delete an assignment                            |
 
 Every record has a `version` number. A save is refused if the record changed in another tab or on another device since you opened it; the app then shows **Load the latest version** instead of overwriting the other change. The app also refreshes its data when you come back to the tab, and in browser-storage mode as soon as another tab saves.
 
@@ -116,15 +116,15 @@ scripts/        Creates db.json for the REST API
 
 ## Pages
 
-| Address | Page |
-| --- | --- |
-| `/assignments` | All assignments: progress, filters, search and sorting |
-| `/assignments/new` | Add an assignment |
-| `/assignments/:id/edit` | Edit or delete an assignment |
-| `/subjects` | All subjects with their progress |
-| `/subjects/new` | Add a subject |
-| `/subjects/:id` | Subject details: progress, its assignments, delete |
-| `/subjects/:id/edit` | Edit a subject |
+| Address                 | Page                                                   |
+| ----------------------- | ------------------------------------------------------ |
+| `/assignments`          | All assignments: progress, filters, search and sorting |
+| `/assignments/new`      | Add an assignment                                      |
+| `/assignments/:id/edit` | Edit or delete an assignment                           |
+| `/subjects`             | All subjects with their progress                       |
+| `/subjects/new`         | Add a subject                                          |
+| `/subjects/:id`         | Subject details: progress, its assignments, delete     |
+| `/subjects/:id/edit`    | Edit a subject                                         |
 
 ## How React state is organized
 
@@ -140,7 +140,6 @@ scripts/        Creates db.json for the REST API
 
 - In browser-storage mode, data lives in one browser.
 - The live app is published on `monika4445.github.io`. Browsers share saved data between all sites on one address, so other GitHub Pages projects of the same account could read it. The data is not sensitive; for real use, publish the app on its own domain.
-- json-server has no built-in version check, so in REST mode the check happens in two steps (read, then write). Two saves in the same split second could still both pass. A production server should check the version itself (`If-Match` header).
 - Dates have no time of day: an assignment becomes overdue the day after its deadline. The app moves to the new day at midnight even if it stays open.
 
 ## Accessibility

@@ -34,18 +34,18 @@ Assignment:
 
 ## Endpoints
 
-| Method | Path | Body | Answer |
-| --- | --- | --- | --- |
-| GET | `/subjects`, `/assignments` | | A list of records |
-| GET | `/assignments?subjectId=:id` | | The assignments of one subject |
-| GET | `/subjects/:id`, `/assignments/:id` | | One record, or 404 |
-| POST | `/subjects`, `/assignments` | The new record, with `id` and `version: 1` | The saved record |
-| PATCH | `/subjects/:id`, `/assignments/:id` | The changed fields and the new `version` | The whole saved record |
-| DELETE | `/subjects/:id?_dependent=assignments` | | Deletes the subject and all its assignments |
-| DELETE | `/assignments/:id` | | Deletes one assignment |
+| Method | Path                                   | Body                                                      | Answer                                                                                   |
+| ------ | -------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/subjects`, `/assignments`            |                                                           | A list of records                                                                        |
+| GET    | `/assignments?subjectId=:id`           |                                                           | The assignments of one subject                                                           |
+| GET    | `/subjects/:id`, `/assignments/:id`    |                                                           | One record, or 404                                                                       |
+| POST   | `/subjects`, `/assignments`            | The new record, with `id` and `version: 1`                | The saved record                                                                         |
+| PATCH  | `/subjects/:id`, `/assignments/:id`    | The changed fields, with the header `If-Match: <version>` | The whole saved record with `version` + 1, `412` if the version is old, `404` if deleted |
+| DELETE | `/subjects/:id?_dependent=assignments` |                                                           | Deletes the subject and all its assignments                                              |
+| DELETE | `/assignments/:id`                     |                                                           | Deletes one assignment                                                                   |
 
 ## Rules
 
 - **Deleting a subject must delete its assignments.** If a server ignores `_dependent`, the app deletes any assignments still left, one by one.
 - **Deleting something already deleted is not an error.** A 404 on DELETE counts as done.
-- **Edits must not overwrite newer changes.** Before a PATCH, the app reads the record and compares `version` with the version the user started from. If they differ, it shows "Load the latest version" and does not save. A production server should do this check itself, with an `ETag` and `If-Match` header, answering `412` when the version is old.
+- **Edits must not overwrite newer changes.** The app sends the version the user started from in `If-Match`. The server compares it with the stored version and saves in the same step, so two saves at the same moment cannot both win. On `412` (or `409`) the app shows "Load the latest version" and does not save. A PATCH without `If-Match` gets `428`.

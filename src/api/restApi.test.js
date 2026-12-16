@@ -39,21 +39,19 @@ describe('createRestApi', () => {
     await expect(api.remove('assignments', 'a1')).resolves.toBeUndefined()
   })
 
-  it('updates only when the version still matches, and sends the changed fields', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, options) =>
-      options.method === 'GET'
-        ? respond(subject({ version: 2 }))
-        : respond({ ...subject(), ...JSON.parse(options.body) }),
-    )
+  it('sends the changes with the version the user started from', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond({ ...subject(), name: 'Databases', version: 3 }))
     const updated = await api.update('subjects', 'math', { name: 'Databases' }, 2)
-    expect(calls()).toEqual(['GET http://localhost:3001/subjects/math', 'PATCH http://localhost:3001/subjects/math'])
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/subjects/math',
+      expect.objectContaining({ method: 'PATCH', headers: expect.objectContaining({ 'If-Match': '2' }) }),
+    )
     expect(updated).toMatchObject({ name: 'Databases', version: 3 })
   })
 
-  it('refuses an update based on an older version', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(subject({ version: 5 })))
+  it.each([409, 412])('reports a conflict when the server answers %i', async (status) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond({}, status))
     await expect(api.update('subjects', 'math', { name: 'Old' }, 4)).rejects.toMatchObject({ code: 'conflict' })
-    expect(calls()).toEqual(['GET http://localhost:3001/subjects/math'])
   })
 
   it('explains that an item was deleted elsewhere', async () => {

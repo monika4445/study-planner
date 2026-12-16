@@ -1,11 +1,11 @@
 import { ApiError } from './errors.js'
 
-export async function request(url, { method = 'GET', body } = {}) {
+export async function request(url, { method = 'GET', body, headers } = {}) {
   let response
   try {
     response = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {

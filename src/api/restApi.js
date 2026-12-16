@@ -3,7 +3,8 @@ import { ApiError, conflictError, notFoundError } from './errors.js'
 import { createId } from './ids.js'
 import { request } from './request.js'
 
-const isNotFound = (error) => error instanceof ApiError && error.status === 404
+const hasStatus = (error, ...statuses) => error instanceof ApiError && statuses.includes(error.status)
+const isNotFound = (error) => hasStatus(error, 404)
 
 async function ignoreNotFound(promise) {
   try {
@@ -29,14 +30,15 @@ export function createRestApi(baseUrl) {
       request(url(collection), { method: 'POST', body: { ...values, id: createId(), version: 1 } }),
     async update(collection, id, values, expectedVersion) {
       try {
-        const current = await request(url(collection, id))
-        if ((current.version ?? 0) !== expectedVersion) throw conflictError()
         return await request(url(collection, id), {
           method: 'PATCH',
-          body: { ...values, version: expectedVersion + 1 },
+          headers: { 'If-Match': String(expectedVersion) },
+          body: values,
         })
       } catch (error) {
-        throw isNotFound(error) ? notFoundError() : error
+        if (isNotFound(error)) throw notFoundError()
+        if (hasStatus(error, 409, 412)) throw conflictError()
+        throw error
       }
     },
     async remove(collection, id) {
