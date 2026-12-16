@@ -4,10 +4,10 @@ import { SubjectCard } from '../components/subjects/SubjectCard.jsx'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { SearchInput } from '../components/ui/SearchInput.jsx'
 import { StateMessage } from '../components/ui/StateMessage.jsx'
-import { todayISO } from '../domain/dates.js'
 import { sortSubjectsByName } from '../domain/subjects.js'
 import { matchesQuery } from '../domain/text.js'
 import { usePlanner } from '../hooks/usePlanner.js'
+import { useToday } from '../hooks/useToday.js'
 import { useUrlFilters } from '../hooks/useUrlFilters.js'
 
 const DEFAULT_FILTERS = { q: '' }
@@ -15,7 +15,7 @@ const DEFAULT_FILTERS = { q: '' }
 export function SubjectsPage() {
   const { subjects, assignmentsBySubject } = usePlanner()
   const { filters, setFilter } = useUrlFilters(DEFAULT_FILTERS)
-  const today = todayISO()
+  const today = useToday()
 
   const visible = useMemo(
     () => sortSubjectsByName(subjects.filter((subject) => matchesQuery(filters.q, subject.name, subject.teacher))),

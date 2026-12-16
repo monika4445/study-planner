@@ -3,6 +3,7 @@ import { SubjectForm } from '../components/subjects/SubjectForm.jsx'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { EMPTY_SUBJECT_VALUES, subjectToValues, valuesToSubject } from '../domain/subjects.js'
 import { usePlanner } from '../hooks/usePlanner.js'
+import { useGoBack } from '../hooks/useReturnPath.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
 
 export function SubjectEditorPage() {
@@ -10,10 +11,10 @@ export function SubjectEditorPage() {
   const navigate = useNavigate()
   const { subjectsById, saveSubject } = usePlanner()
   const subject = subjectId ? subjectsById.get(subjectId) : null
+  const backTo = subject ? `/subjects/${subject.id}` : '/subjects'
+  const goBack = useGoBack(backTo)
 
   if (subjectId && !subject) return <NotFoundPage what="subject" />
-
-  const backTo = subject ? `/subjects/${subject.id}` : '/subjects'
 
   return (
     <>
@@ -26,10 +27,11 @@ export function SubjectEditorPage() {
         key={subjectId ?? 'new'}
         initialValues={subject ? subjectToValues(subject) : EMPTY_SUBJECT_VALUES}
         submitLabel={subject ? 'Save changes' : 'Add subject'}
-        cancelTo={backTo}
+        onCancel={goBack}
         onSubmit={async (values) => {
           const saved = await saveSubject(valuesToSubject(values), subject?.id)
-          navigate(`/subjects/${saved.id}`, { replace: true })
+          if (subject) goBack()
+          else navigate(`/subjects/${saved.id}`, { replace: true })
         }}
       />
     </>

@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useMemo, useReducer } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { PlannerContext } from './plannerContext.js'
 import { initialPlannerState, plannerReducer } from './plannerReducer.js'
 
 export function PlannerProvider({ api, children }) {
   const [state, dispatch] = useReducer(plannerReducer, initialPlannerState)
 
-  const load = useCallback(
-    async (isCancelled = () => false) => {
-      dispatch({ type: 'load-start' })
-      try {
-        const data = await api.loadAll()
-        if (!isCancelled()) dispatch({ type: 'load-success', data })
-      } catch (error) {
-        if (!isCancelled()) dispatch({ type: 'load-error', error })
-      }
-    },
-    [api],
-  )
+  const latestLoad = useRef(0)
+
+  const load = useCallback(async () => {
+    const loadId = ++latestLoad.current
+    dispatch({ type: 'load-start' })
+    try {
+      const data = await api.loadAll()
+      if (loadId === latestLoad.current) dispatch({ type: 'load-success', data })
+    } catch (error) {
+      if (loadId === latestLoad.current) dispatch({ type: 'load-error', error })
+    }
+  }, [api])
 
   useEffect(() => {
-    let cancelled = false
-    load(() => cancelled)
+    load()
     return () => {
-      cancelled = true
+      latestLoad.current += 1
     }
   }, [load])
 
@@ -57,9 +56,7 @@ export function PlannerProvider({ api, children }) {
     }
   }, [state.subjects, state.assignments])
 
-  const reload = useCallback(() => load(), [load])
-
-  const value = useMemo(() => ({ ...state, ...lookups, ...actions, reload }), [state, lookups, actions, reload])
+  const value = useMemo(() => ({ ...state, ...lookups, ...actions, reload: load }), [state, lookups, actions, load])
 
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>
 }

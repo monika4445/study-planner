@@ -6,10 +6,10 @@ import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { ProgressSummary } from '../components/ui/ProgressSummary.jsx'
 import { StateMessage } from '../components/ui/StateMessage.jsx'
 import { ASSIGNMENT_FILTERS, findFilter, sortByDeadline, summarize } from '../domain/assignments.js'
-import { todayISO } from '../domain/dates.js'
 import { sortSubjectsByName } from '../domain/subjects.js'
 import { matchesQuery } from '../domain/text.js'
 import { usePlanner } from '../hooks/usePlanner.js'
+import { useToday } from '../hooks/useToday.js'
 import { useUrlFilters } from '../hooks/useUrlFilters.js'
 
 const DEFAULT_FILTERS = { status: 'open', q: '', subject: 'all', sort: 'soonest' }
@@ -17,7 +17,7 @@ const DEFAULT_FILTERS = { status: 'open', q: '', subject: 'all', sort: 'soonest'
 export function AssignmentsPage() {
   const { assignments, subjects, subjectsById } = usePlanner()
   const { filters, setFilter, resetFilters, isFiltered } = useUrlFilters(DEFAULT_FILTERS)
-  const today = todayISO()
+  const today = useToday()
   const selectedSubject = subjectsById.get(filters.subject)
 
   const inScope = useMemo(
@@ -47,6 +47,8 @@ export function AssignmentsPage() {
       filters.sort,
     )
   }, [inScope, filters.status, filters.sort, today])
+
+  const allDone = !filters.q && filters.status === 'open' && summary.total > 0 && summary.done === summary.total
 
   const sortedSubjects = useMemo(() => sortSubjectsByName(subjects), [subjects])
 
@@ -99,8 +101,12 @@ export function AssignmentsPage() {
           ) : (
             <StateMessage
               tone="search"
-              title="No assignments match these filters"
-              message="Try another filter or clear the search."
+              title={allDone ? 'Nothing left to do' : 'No assignments match these filters'}
+              message={
+                allDone
+                  ? 'Every assignment here is done. Choose Done or All to see them.'
+                  : 'Try another filter or clear the search.'
+              }
               action={
                 isFiltered && (
                   <button type="button" className="btn btn--secondary" onClick={resetFilters}>

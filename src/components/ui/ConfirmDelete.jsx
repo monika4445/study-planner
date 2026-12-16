@@ -36,7 +36,7 @@ export function ConfirmDelete({ buttonLabel, question, onConfirm }) {
   return (
     <div
       className="confirm"
-      role="alertdialog"
+      role="group"
       aria-label={buttonLabel}
       onKeyDown={(event) => event.key === 'Escape' && !isDeleting && setIsOpen(false)}
     >

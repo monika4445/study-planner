@@ -5,11 +5,8 @@ export function createRestApi(baseUrl) {
   const url = (collection, id) => `${baseUrl}/${collection}${id ? `/${encodeURIComponent(id)}` : ''}`
 
   async function remove(collection, id) {
-    if (collection === 'subjects') {
-      const owned = await request(`${url('assignments')}?subjectId=${encodeURIComponent(id)}`)
-      await Promise.all(owned.map((assignment) => request(url('assignments', assignment.id), { method: 'DELETE' })))
-    }
-    await request(url(collection, id), { method: 'DELETE' })
+    const cascade = collection === 'subjects' ? '?_dependent=assignments' : ''
+    await request(`${url(collection, id)}${cascade}`, { method: 'DELETE' })
   }
 
   return {

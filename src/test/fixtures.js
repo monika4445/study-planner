@@ -26,3 +26,7 @@ export function createMemoryStorage(data) {
     removeItem: (key) => items.delete(key),
   }
 }
+
+export function jsonResponse(body, status = 200) {
+  return { ok: status < 400, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) }
+}

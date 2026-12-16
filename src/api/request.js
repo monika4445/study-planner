@@ -16,5 +16,11 @@ export async function request(url, { method = 'GET', body } = {}) {
       status: response.status,
     })
   }
-  return response.status === 204 ? null : response.json()
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new ApiError('The server sent an answer the app could not read. Please try again.')
+  }
 }

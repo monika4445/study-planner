@@ -6,20 +6,33 @@ import { buildSeedData } from './seed.js'
 
 export const STORAGE_KEY = 'study-planner/v1'
 
-export function createLocalApi({ storage, seedUrl }) {
-  function read() {
-    const saved = storage.getItem(STORAGE_KEY)
-    if (saved === null) return null
+export function createLocalApi({ getStorage, seedUrl }) {
+  function openStorage() {
     try {
-      return JSON.parse(saved)
+      return getStorage()
     } catch {
+      throw new ApiError('Your browser blocks saving data for this site. Allow site data in the browser settings.')
+    }
+  }
+
+  function read() {
+    const saved = openStorage().getItem(STORAGE_KEY)
+    if (saved === null) return null
+    let data
+    try {
+      data = JSON.parse(saved)
+    } catch {
+      data = null
+    }
+    if (!Array.isArray(data?.subjects) || !Array.isArray(data?.assignments)) {
       throw new ApiError('Your saved planner data is damaged and cannot be read.')
     }
+    return { subjects: data.subjects, assignments: data.assignments }
   }
 
   function write(data) {
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(data))
+      openStorage().setItem(STORAGE_KEY, JSON.stringify(data))
     } catch {
       throw new ApiError('Your browser did not allow saving. Free some storage space and try again.')
     }

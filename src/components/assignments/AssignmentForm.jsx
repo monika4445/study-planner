@@ -3,7 +3,7 @@ import { useForm } from '../../hooks/useForm.js'
 import { Field } from '../form/Field.jsx'
 import { FormShell } from '../form/FormShell.jsx'
 
-export function AssignmentForm({ initialValues, subjects, submitLabel, cancelTo, onSubmit }) {
+export function AssignmentForm({ initialValues, subjects, submitLabel, onCancel, onSubmit }) {
   const subjectIds = new Set(subjects.map((subject) => subject.id))
   const form = useForm({
     initialValues,
@@ -16,7 +16,7 @@ export function AssignmentForm({ initialValues, subjects, submitLabel, cancelTo,
   ]
 
   return (
-    <FormShell form={form} label="Assignment" submitLabel={submitLabel} cancelTo={cancelTo}>
+    <FormShell form={form} label="Assignment" submitLabel={submitLabel} onCancel={onCancel}>
       <Field form={form} name="title" label="Title" required autoComplete="off" placeholder="e.g. Problem set 8" />
       <div className="form__row">
         <Field form={form} name="subjectId" label="Subject" required as="select" options={subjectOptions} />

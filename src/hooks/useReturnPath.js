@@ -1,4 +1,5 @@
-import { useLocation } from 'react-router-dom'
+import { useCallback } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 export function useCurrentPath() {
   const location = useLocation()
@@ -7,4 +8,14 @@ export function useCurrentPath() {
 
 export function useReturnPath(fallback) {
   return useLocation().state?.from ?? fallback
+}
+
+export function useGoBack(fallback) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const cameFromApp = location.key !== 'default'
+  return useCallback(
+    () => (cameFromApp ? navigate(-1) : navigate(fallback, { replace: true })),
+    [cameFromApp, navigate, fallback],
+  )
 }

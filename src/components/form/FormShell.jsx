@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom'
 import { plural } from '../../domain/text.js'
 
-export function FormShell({ form, label, submitLabel, cancelTo, children }) {
+export function FormShell({ form, label, submitLabel, onCancel, children }) {
   const errorCount = Object.keys(form.errors).length
   return (
     <form className="card form" noValidate onSubmit={form.handleSubmit} aria-label={label}>
@@ -23,9 +22,9 @@ export function FormShell({ form, label, submitLabel, cancelTo, children }) {
         <button type="submit" className="btn btn--primary" disabled={form.isSubmitting}>
           {form.isSubmitting ? 'Saving…' : submitLabel}
         </button>
-        <Link to={cancelTo} className="btn btn--ghost">
+        <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={form.isSubmitting}>
           Cancel
-        </Link>
+        </button>
       </div>
     </form>
   )

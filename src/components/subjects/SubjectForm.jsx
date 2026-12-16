@@ -4,10 +4,10 @@ import { ColorPicker } from '../form/ColorPicker.jsx'
 import { Field } from '../form/Field.jsx'
 import { FormShell } from '../form/FormShell.jsx'
 
-export function SubjectForm({ initialValues, submitLabel, cancelTo, onSubmit }) {
+export function SubjectForm({ initialValues, submitLabel, onCancel, onSubmit }) {
   const form = useForm({ initialValues, validate: validateSubject, onSubmit })
   return (
-    <FormShell form={form} label="Subject" submitLabel={submitLabel} cancelTo={cancelTo}>
+    <FormShell form={form} label="Subject" submitLabel={submitLabel} onCancel={onCancel}>
       <Field form={form} name="name" label="Subject name" required autoComplete="off" placeholder="e.g. Calculus II" />
       <div className="form__row">
         <Field form={form} name="teacher" label="Teacher" autoComplete="off" placeholder="e.g. A. Hakobyan" />

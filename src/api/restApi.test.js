@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { assignment, subject } from '../test/fixtures.js'
+import { assignment, jsonResponse as respond, subject } from '../test/fixtures.js'
 import { createRestApi } from './restApi.js'
-
-function respond(body, status = 200) {
-  return { ok: status < 400, status, json: async () => body }
-}
 
 describe('createRestApi', () => {
   const api = createRestApi('http://localhost:3001')
@@ -24,16 +20,28 @@ describe('createRestApi', () => {
     expect(created).toMatchObject({ name: 'Databases', id: expect.any(String) })
   })
 
-  it('deletes the assignments of a subject before the subject', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-      respond(url.includes('?subjectId=') ? [assignment({ id: 'a1' })] : {}),
-    )
+  it('deletes a subject and its assignments in one request', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond({}))
     await api.remove('subjects', 'math')
     expect(fetch.mock.calls.map(([url, options]) => `${options.method} ${url}`)).toEqual([
-      'GET http://localhost:3001/assignments?subjectId=math',
-      'DELETE http://localhost:3001/assignments/a1',
-      'DELETE http://localhost:3001/subjects/math',
+      'DELETE http://localhost:3001/subjects/math?_dependent=assignments',
     ])
+  })
+
+  it('deletes an assignment on its own', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(undefined, 204))
+    await expect(api.remove('assignments', 'a 1')).resolves.toBeUndefined()
+    expect(fetch).toHaveBeenCalledWith('http://localhost:3001/assignments/a%201', expect.anything())
+  })
+
+  it('accepts a success answer with an empty body', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(undefined, 200))
+    await expect(api.remove('assignments', 'a1')).resolves.toBeUndefined()
+  })
+
+  it('turns an unreadable answer into a readable message', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, text: async () => '<html>' })
+    await expect(api.loadAll()).rejects.toThrow('could not read')
   })
 
   it('turns a server error into a readable message', async () => {

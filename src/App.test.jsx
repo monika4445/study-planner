@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLocalApi } from './api/localApi.js'
-import { assignment, createMemoryStorage, subject, TODAY } from './test/fixtures.js'
+import { assignment, createMemoryStorage, jsonResponse, subject, TODAY } from './test/fixtures.js'
 import { renderApp } from './test/renderApp.jsx'
 
 const fourAssignments = {
@@ -62,6 +62,15 @@ describe('Assignments page', () => {
     expect(screen.getByLabelText('Search by title')).toHaveValue('')
   })
 
+  it('says there is nothing left to do when every assignment is done', async () => {
+    const allDone = {
+      subjects: [subject()],
+      assignments: fourAssignments.assignments.map((item) => ({ ...item, status: 'done' })),
+    }
+    renderApp({ route: '/assignments', data: allDone })
+    expect(await screen.findByText('Nothing left to do')).toBeInTheDocument()
+  })
+
   it('asks for a subject first when the planner is empty', async () => {
     renderApp({ route: '/assignments', data: { subjects: [], assignments: [] } })
     expect(await screen.findByText('Start by adding a subject')).toBeInTheDocument()
@@ -71,10 +80,11 @@ describe('Assignments page', () => {
 
 describe('Loading', () => {
   it('shows the error and lets the user try again', async () => {
-    const api = createLocalApi({ storage: createMemoryStorage(), seedUrl: '/api/seed.json' })
+    const storage = createMemoryStorage()
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '/api/seed.json' })
     vi.spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => fourAssignments })
+      .mockResolvedValueOnce(jsonResponse(fourAssignments))
     const { user } = renderApp({ route: '/assignments', api })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server')
@@ -102,6 +112,27 @@ describe('Subject form', () => {
       'A whole number from 1 to 30. Credits must be a number, for example 2.',
     )
     expect(JSON.parse(storage.getItem('study-planner/v1')).subjects).toEqual([])
+  })
+
+  it('saves only once when the form is sent twice quickly', async () => {
+    const { user, storage } = renderApp({ route: '/subjects/new', data: { subjects: [], assignments: [] } })
+    await user.type(await screen.findByLabelText(/Subject name/), 'Databases')
+    await user.type(screen.getByLabelText(/Credits/), '4')
+    const form = screen.getByRole('form', { name: 'Subject' })
+
+    await act(async () => {
+      form.requestSubmit()
+      form.requestSubmit()
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'Databases' })
+    expect(JSON.parse(storage.getItem('study-planner/v1')).subjects).toHaveLength(1)
+  })
+
+  it('goes back to the previous page when the user cancels', async () => {
+    const { user } = renderApp({ history: ['/subjects/math', '/subjects/math/edit'], data: fourAssignments })
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Calculus II' })).toBeInTheDocument()
   })
 
   it('adds a subject and opens its page', async () => {
@@ -172,7 +203,7 @@ describe('Assignments CRUD', () => {
 describe('Saving errors', () => {
   it('keeps the form open and explains when saving fails', async () => {
     const storage = createMemoryStorage(fourAssignments)
-    const api = createLocalApi({ storage, seedUrl: '' })
+    const api = createLocalApi({ getStorage: () => storage, seedUrl: '' })
     api.update = vi.fn().mockRejectedValue(new Error('Cannot reach the server.'))
     const { user } = renderApp({ route: '/assignments/4/edit', api })
 

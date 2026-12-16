@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AssignmentForm } from '../components/assignments/AssignmentForm.jsx'
 import { ConfirmDelete } from '../components/ui/ConfirmDelete.jsx'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -7,20 +7,21 @@ import { StateMessage } from '../components/ui/StateMessage.jsx'
 import { assignmentToValues, emptyAssignmentValues, valuesToAssignment } from '../domain/assignments.js'
 import { sortSubjectsByName } from '../domain/subjects.js'
 import { usePlanner } from '../hooks/usePlanner.js'
-import { useReturnPath } from '../hooks/useReturnPath.js'
+import { useGoBack, useReturnPath } from '../hooks/useReturnPath.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
 
 export function AssignmentEditorPage() {
   const { assignmentId } = useParams()
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
   const { subjects, subjectsById, assignmentsById, saveAssignment, deleteAssignment } = usePlanner()
   const assignment = assignmentId ? assignmentsById.get(assignmentId) : null
   const sortedSubjects = useMemo(() => sortSubjectsByName(subjects), [subjects])
   const presetSubject = searchParams.get('subject')
   const backTo = useReturnPath(subjectsById.has(presetSubject) ? `/subjects/${presetSubject}` : '/assignments')
+  const goBack = useGoBack(backTo)
+  const [isLeaving, setIsLeaving] = useState(false)
 
-  if (assignmentId && !assignment) return <NotFoundPage what="assignment" />
+  if (assignmentId && !assignment) return isLeaving ? null : <NotFoundPage what="assignment" />
 
   const header = (
     <PageHeader
@@ -61,10 +62,10 @@ export function AssignmentEditorPage() {
         initialValues={assignment ? assignmentToValues(assignment) : emptyAssignmentValues(defaultSubjectId)}
         subjects={sortedSubjects}
         submitLabel={assignment ? 'Save changes' : 'Add assignment'}
-        cancelTo={backTo}
+        onCancel={goBack}
         onSubmit={async (values) => {
           await saveAssignment(valuesToAssignment(values), assignment?.id)
-          navigate(backTo, { replace: true })
+          goBack()
         }}
       />
       {assignment && (
@@ -77,8 +78,14 @@ export function AssignmentEditorPage() {
             buttonLabel="Delete assignment"
             question={`Delete "${assignment.title}"?`}
             onConfirm={async () => {
-              await deleteAssignment(assignment.id)
-              navigate(backTo, { replace: true })
+              setIsLeaving(true)
+              try {
+                await deleteAssignment(assignment.id)
+              } catch (error) {
+                setIsLeaving(false)
+                throw error
+              }
+              goBack()
             }}
           />
         </section>

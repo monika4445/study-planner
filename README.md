@@ -72,7 +72,8 @@ Endpoints used in REST mode:
 | GET | `/subjects`, `/assignments` | Load all data |
 | POST | `/subjects`, `/assignments` | Add |
 | PUT | `/subjects/:id`, `/assignments/:id` | Edit |
-| DELETE | `/subjects/:id`, `/assignments/:id` | Delete (a subject's assignments are deleted with it) |
+| DELETE | `/subjects/:id?_dependent=assignments` | Delete a subject and its assignments in one request |
+| DELETE | `/assignments/:id` | Delete an assignment |
 
 The app shows a separate screen for loading, for an error (with a **Try again** button) and for an empty result.
 
@@ -130,7 +131,13 @@ scripts/        Creates db.json for the REST API
 - **Filters** live in the address bar (`useUrlFilters`), so they survive Back and can be shared as a link.
 - **useMemo** keeps filtered, sorted and counted lists from being recalculated on every render.
 - **useCallback** keeps the loading and filter functions stable, so effects do not run again for no reason.
-- **useRef** moves the keyboard focus to the first invalid field when a form is sent, and to the right button when the delete confirmation opens or closes.
+- **useRef** blocks a form from being sent twice by a fast double click, keeps only the newest data load, and moves the keyboard focus to the first invalid field when a form is sent, and to the right button when the delete confirmation opens or closes.
+
+## Known limits
+
+- In browser-storage mode, data lives in one browser. If the app is open in two tabs, the last save wins; refresh a tab to see changes made in the other.
+- Unticking a done assignment sets it back to "To do". Choose "In progress" in the edit form if needed.
+- Dates have no time of day: an assignment becomes overdue the day after its deadline. The app moves to the new day at midnight even if it stays open.
 
 ## Accessibility
 

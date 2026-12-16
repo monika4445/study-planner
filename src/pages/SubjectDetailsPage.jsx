@@ -1,23 +1,25 @@
-import { useMemo } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { AssignmentList } from '../components/assignments/AssignmentList.jsx'
 import { ConfirmDelete } from '../components/ui/ConfirmDelete.jsx'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { ProgressSummary } from '../components/ui/ProgressSummary.jsx'
 import { StateMessage } from '../components/ui/StateMessage.jsx'
 import { isDone, sortByDeadline, summarize } from '../domain/assignments.js'
-import { todayISO } from '../domain/dates.js'
 import { plural } from '../domain/text.js'
 import { usePlanner } from '../hooks/usePlanner.js'
+import { useGoBack } from '../hooks/useReturnPath.js'
+import { useToday } from '../hooks/useToday.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
 
 export function SubjectDetailsPage() {
   const { subjectId } = useParams()
-  const navigate = useNavigate()
   const { subjectsById, assignmentsBySubject, deleteSubject } = usePlanner()
   const subject = subjectsById.get(subjectId)
   const assignments = assignmentsBySubject.get(subjectId)
-  const today = todayISO()
+  const today = useToday()
+  const goBack = useGoBack('/subjects')
+  const [isLeaving, setIsLeaving] = useState(false)
 
   const { open, done, summary } = useMemo(() => {
     const sorted = sortByDeadline(assignments ?? [])
@@ -28,7 +30,7 @@ export function SubjectDetailsPage() {
     }
   }, [assignments, today])
 
-  if (!subject) return <NotFoundPage what="subject" />
+  if (!subject) return isLeaving ? null : <NotFoundPage what="subject" />
 
   const newAssignmentLink = `/assignments/new?subject=${subject.id}`
 
@@ -96,8 +98,14 @@ export function SubjectDetailsPage() {
           buttonLabel="Delete subject"
           question={`Delete "${subject.name}" and its ${plural(summary.total, 'assignment')}?`}
           onConfirm={async () => {
-            await deleteSubject(subject.id)
-            navigate('/subjects', { replace: true })
+            setIsLeaving(true)
+            try {
+              await deleteSubject(subject.id)
+            } catch (error) {
+              setIsLeaving(false)
+              throw error
+            }
+            goBack()
           }}
         />
       </section>

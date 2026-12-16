@@ -7,6 +7,7 @@ export function useForm({ initialValues, validate, onSubmit }) {
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const controls = useRef({})
+  const submitting = useRef(false)
 
   const setValue = useCallback((name, value) => {
     setValues((previous) => ({ ...previous, [name]: value }))
@@ -31,7 +32,7 @@ export function useForm({ initialValues, validate, onSubmit }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (isSubmitting) return
+    if (submitting.current) return
     const found = validate(values)
     setErrors(found)
     const firstInvalid = Object.keys(found)[0]
@@ -40,12 +41,14 @@ export function useForm({ initialValues, validate, onSubmit }) {
       return
     }
     setSubmitError('')
+    submitting.current = true
     setIsSubmitting(true)
     try {
       await onSubmit(values)
     } catch (error) {
       setSubmitError(error.message || 'Something went wrong. Please try again.')
     } finally {
+      submitting.current = false
       setIsSubmitting(false)
     }
   }
