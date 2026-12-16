@@ -1,0 +1,147 @@
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.filters__row {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1.4fr;
+  gap: var(--space-3);
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  align-self: flex-start;
+}
+
+.segmented__option {
+  position: relative;
+}
+
+.segmented__option input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segmented__option > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.segmented__option input:checked + span {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.segmented__option input:focus-visible + span {
+  box-shadow: var(--focus-ring);
+}
+
+.segmented__count {
+  font-size: 13px;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.task__check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--color-success);
+  cursor: pointer;
+}
+
+.task__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task__title {
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+
+.task__title:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.task__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.task__date {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.task--done {
+  background: #fbfcfd;
+}
+
+.task--done .task__title {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+@media (max-width: 760px) {
+  .filters__row {
+    grid-template-columns: 1fr;
+  }
+
+  .segmented {
+    align-self: stretch;
+  }
+
+  .segmented__option {
+    flex: 1;
+  }
+
+  .segmented__option > span {
+    width: 100%;
+    justify-content: center;
+  }
+}
