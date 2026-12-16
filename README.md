@@ -2,6 +2,8 @@
 
 Study Planner helps a student keep every subject and assignment in one place, see what is due next, and never miss a deadline.
 
+**Author:** Monika Zakaryan
+
 **Live app:** https://monika4445.github.io/study-planner/
 
 The app opens with demo data (four subjects and nine assignments) so you can try everything right away. You can edit or delete it and add your own.
