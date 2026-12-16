@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useFocusOnNavigate } from '../../hooks/useFocusOnNavigate.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { PlannerGate } from './PlannerGate.jsx'
 
@@ -9,6 +10,7 @@ const NAV_ITEMS = [
 
 export function AppLayout() {
   const { pathname } = useLocation()
+  const mainRef = useFocusOnNavigate()
   return (
     <div className="app">
       <a className="skip-link" href="#main">
@@ -40,7 +42,7 @@ export function AppLayout() {
           </nav>
         </div>
       </header>
-      <main id="main" className="container" tabIndex={-1}>
+      <main id="main" className="container" tabIndex={-1} ref={mainRef}>
         <ErrorBoundary key={pathname}>
           <PlannerGate>
             <Outlet />

@@ -105,6 +105,11 @@
   flex-wrap: wrap;
 }
 
+.page-header__title:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 .page-header__title {
   font-size: 30px;
   line-height: 1.2;

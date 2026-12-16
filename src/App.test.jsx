@@ -242,6 +242,21 @@ describe('Assignments CRUD', () => {
   })
 })
 
+describe('Keyboard and screen reader', () => {
+  it('moves focus to the new page title after opening a page', async () => {
+    const { user } = renderApp({ route: '/assignments', data: fourAssignments })
+    await user.click(await screen.findByRole('link', { name: 'Subjects' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Subjects' })).toHaveFocus()
+  })
+
+  it('keeps focus where it is when only a filter changes', async () => {
+    const { user } = renderApp({ route: '/assignments', data: fourAssignments })
+    const overdue = await screen.findByRole('radio', { name: /Overdue/ })
+    await user.click(overdue)
+    expect(overdue).toHaveFocus()
+  })
+})
+
 describe('Damaged data', () => {
   it('offers a backup and a fresh start instead of a blank page', async () => {
     const storage = createMemoryStorage()
