@@ -8,6 +8,7 @@ import {
   sortByDeadline,
   summarize,
   validateAssignment,
+  withDone,
   emptyAssignmentValues,
 } from './assignments.js'
 
@@ -87,6 +88,21 @@ describe('deadlineInfo', () => {
     [{ deadline: '2026-12-01', status: 'done' }, 'Completed'],
   ])('describes %o as "%s"', (overrides, label) => {
     expect(deadlineInfo(assignment(overrides), TODAY).label).toBe(label)
+  })
+})
+
+describe('withDone', () => {
+  it('remembers "In progress" when ticked and brings it back when unticked', () => {
+    const done = withDone(assignment({ status: 'in-progress' }), true)
+    expect(done.status).toBe('done')
+    const undone = withDone(done, false)
+    expect(undone.status).toBe('in-progress')
+    expect(undone).not.toHaveProperty('statusBeforeDone')
+  })
+
+  it('goes back to "To do" when there is no earlier status to restore', () => {
+    expect(withDone(assignment({ status: 'done' }), false).status).toBe('todo')
+    expect(withDone(assignment({ status: 'done', statusBeforeDone: 'done' }), false).status).toBe('todo')
   })
 })
 

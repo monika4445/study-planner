@@ -10,7 +10,7 @@ The app opens with demo data (four subjects and nine assignments) so you can try
 
 - **Subjects:** add, view, edit and delete the courses you study, with the teacher, credits and a color.
 - **Assignments:** add, view, edit and delete homework, projects and exams, with a deadline, status, priority, estimated hours and notes.
-- **Mark as done** with one click from any list.
+- **Mark as done** with one click from any list. Unticking brings back the earlier status, for example "In progress".
 - **See what is overdue.** An assignment is overdue when its deadline has passed and it is not done yet.
 - **Sort by deadline,** soonest or latest first.
 - **Track progress:** the completion percentage for all subjects or for one subject. With no assignments it is 0%.
@@ -136,7 +136,6 @@ scripts/        Creates db.json for the REST API
 ## Known limits
 
 - In browser-storage mode, data lives in one browser. If the app is open in two tabs, the last save wins; refresh a tab to see changes made in the other.
-- Unticking a done assignment sets it back to "To do". Choose "In progress" in the edit form if needed.
 - Dates have no time of day: an assignment becomes overdue the day after its deadline. The app moves to the new day at midnight even if it stays open.
 
 ## Accessibility

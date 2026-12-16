@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { PlannerContext } from './plannerContext.js'
+import { withDone } from '../domain/assignments.js'
 import { initialPlannerState, plannerReducer } from './plannerReducer.js'
 
 export function PlannerProvider({ api, children }) {
@@ -41,8 +42,7 @@ export function PlannerProvider({ api, children }) {
       deleteSubject: remove('subjects'),
       saveAssignment,
       deleteAssignment: remove('assignments'),
-      setAssignmentDone: ({ id, ...assignment }, done) =>
-        saveAssignment({ ...assignment, status: done ? 'done' : 'todo' }, id),
+      setAssignmentDone: ({ id, ...assignment }, done) => saveAssignment(withDone(assignment, done), id),
     }
   }, [api])
 

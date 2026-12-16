@@ -34,6 +34,15 @@ describe('Assignments page', () => {
     expect(screen.getByRole('progressbar', { name: /completed/ })).toHaveAttribute('aria-valuenow', '75')
   })
 
+  it('brings back "In progress" after ticking and unticking an assignment', async () => {
+    const data = { subjects: [subject()], assignments: [assignment({ title: 'Essay', status: 'in-progress' })] }
+    const { user } = renderApp({ route: '/assignments?status=all', data })
+    await user.click(await screen.findByRole('checkbox', { name: 'Mark "Essay" as done' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Mark "Essay" as not done' }))
+
+    expect(await screen.findByText('In progress')).toBeInTheDocument()
+  })
+
   it('shows only overdue assignments when the Overdue filter is chosen', async () => {
     const { user } = renderApp({ route: '/assignments', data: fourAssignments })
     await user.click(await screen.findByRole('radio', { name: /Overdue/ }))

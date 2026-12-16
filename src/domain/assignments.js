@@ -19,6 +19,14 @@ const DUE_SOON_DAYS = 7
 
 export const isDone = (assignment) => assignment.status === 'done'
 
+const OPEN_STATUSES = STATUS_OPTIONS.filter((option) => option.value !== 'done').map((option) => option.value)
+
+export function withDone(assignment, done) {
+  if (done) return { ...assignment, status: 'done', statusBeforeDone: assignment.status }
+  const { statusBeforeDone, ...rest } = assignment
+  return { ...rest, status: OPEN_STATUSES.includes(statusBeforeDone) ? statusBeforeDone : 'todo' }
+}
+
 export const isOverdue = (assignment, today) => !isDone(assignment) && assignment.deadline < today
 
 export function completionPercent(assignments) {
