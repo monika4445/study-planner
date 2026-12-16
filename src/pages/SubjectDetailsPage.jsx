@@ -50,7 +50,7 @@ export function SubjectDetailsPage() {
         }
       />
 
-      <ProgressSummary summary={summary} label={`Progress in ${subject.name}`} />
+      <ProgressSummary summary={summary} label={`Progress in ${subject.name}`} color={subject.color} />
 
       {summary.total === 0 ? (
         <StateMessage

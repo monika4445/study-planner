@@ -59,10 +59,7 @@ export function PlannerProvider({ api, children }) {
 
   const reload = useCallback(() => load(), [load])
 
-  const value = useMemo(
-    () => ({ ...state, ...lookups, ...actions, reload }),
-    [state, lookups, actions, reload],
-  )
+  const value = useMemo(() => ({ ...state, ...lookups, ...actions, reload }), [state, lookups, actions, reload])
 
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>
 }

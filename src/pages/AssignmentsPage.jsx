@@ -24,7 +24,8 @@ export function AssignmentsPage() {
     () =>
       assignments.filter(
         (assignment) =>
-          (!selectedSubject || assignment.subjectId === selectedSubject.id) && matchesQuery(filters.q, assignment.title),
+          (!selectedSubject || assignment.subjectId === selectedSubject.id) &&
+          matchesQuery(filters.q, assignment.title),
       ),
     [assignments, selectedSubject, filters.q],
   )
@@ -90,6 +91,7 @@ export function AssignmentsPage() {
           <ProgressSummary
             summary={summary}
             label={selectedSubject ? `Progress in ${selectedSubject.name}` : 'Progress in all subjects'}
+            color={selectedSubject?.color}
           />
           <AssignmentFilters filters={filters} onChange={setFilter} subjects={sortedSubjects} counts={counts} />
           {visible.length > 0 ? (

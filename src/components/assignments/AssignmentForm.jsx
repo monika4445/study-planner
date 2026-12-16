@@ -33,7 +33,14 @@ export function AssignmentForm({ initialValues, subjects, submitLabel, cancelTo,
           hint={`From ${HOURS_LIMITS.min} to ${HOURS_LIMITS.max}.`}
         />
       </div>
-      <Field form={form} name="notes" label="Notes" as="textarea" rows={4} placeholder="Pages, links, what to hand in…" />
+      <Field
+        form={form}
+        name="notes"
+        label="Notes"
+        as="textarea"
+        rows={4}
+        placeholder="Pages, links, what to hand in…"
+      />
     </FormShell>
   )
 }

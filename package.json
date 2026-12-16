@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "api": "node scripts/create-db.js && json-server --watch db.json --port 3001",
-    "dev:api": "VITE_API_URL=http://localhost:3001 vite"
+    "dev:api": "VITE_API_URL=http://localhost:3001 vite",
+    "format": "prettier --write src scripts",
+    "format:check": "prettier --check src scripts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -28,6 +30,7 @@
     "jsdom": "^31.3.0",
     "json-server": "^0.17.4",
     "oxlint": "^1.97.0",
+    "prettier": "^3.10.3",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
   },

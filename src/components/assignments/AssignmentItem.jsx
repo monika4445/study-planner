@@ -46,7 +46,9 @@ export function AssignmentItem({ assignment, subject, today }) {
           {subject && <SubjectChip subject={subject} />}
           <span className="task__date">{formatDate(assignment.deadline)}</span>
           <Badge tone={deadline.tone}>{deadline.label}</Badge>
-          {assignment.status === 'in-progress' && <Badge tone="info">{labelOf(STATUS_OPTIONS, assignment.status)}</Badge>}
+          {assignment.status === 'in-progress' && (
+            <Badge tone="info">{labelOf(STATUS_OPTIONS, assignment.status)}</Badge>
+          )}
           {assignment.priority === 'high' && !done && <Badge tone="danger-soft">High priority</Badge>}
         </div>
         {error && (

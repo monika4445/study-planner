@@ -5,5 +5,9 @@ export function plural(count, word) {
 export function matchesQuery(query, ...fields) {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
-  return fields.some((field) => String(field ?? '').toLowerCase().includes(needle))
+  return fields.some((field) =>
+    String(field ?? '')
+      .toLowerCase()
+      .includes(needle),
+  )
 }

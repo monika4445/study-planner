@@ -1,9 +1,9 @@
 import { ProgressBar } from './ProgressBar.jsx'
 import { StatList } from './StatList.jsx'
 
-export function ProgressSummary({ summary, label }) {
+export function ProgressSummary({ summary, label, color }) {
   return (
-    <section className="card summary" aria-label={label}>
+    <section className="card summary" aria-label={label} style={color ? { '--subject-color': color } : undefined}>
       <ProgressBar
         percent={summary.percent}
         label={`${label}: completed`}
