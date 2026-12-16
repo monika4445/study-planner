@@ -79,9 +79,9 @@
 
 .task__check {
   flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
   accent-color: var(--color-success);
   cursor: pointer;
 }
