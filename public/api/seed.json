@@ -1,0 +1,19 @@
+{
+  "subjects": [
+    { "id": "web-development", "name": "Web Development with React", "teacher": "A. Hakobyan", "credits": 6, "color": "#4f46e5" },
+    { "id": "calculus", "name": "Calculus II", "teacher": "M. Petrosyan", "credits": 5, "color": "#0f766e" },
+    { "id": "databases", "name": "Databases", "teacher": "L. Sargsyan", "credits": 4, "color": "#be185d" },
+    { "id": "english-for-it", "name": "English for IT", "teacher": "", "credits": 3, "color": "#b45309" }
+  ],
+  "assignments": [
+    { "id": "react-project", "subjectId": "web-development", "title": "Individual React project", "dueInDays": 12, "status": "in-progress", "priority": "high", "estimatedHours": 20, "notes": "Pages, API, CRUD, form validation, tests, README and a published link." },
+    { "id": "hooks-quiz", "subjectId": "web-development", "title": "Quiz on React hooks", "dueInDays": 3, "status": "todo", "priority": "medium", "estimatedHours": 2, "notes": "" },
+    { "id": "router-lab", "subjectId": "web-development", "title": "React Router lab", "dueInDays": -6, "status": "done", "priority": "medium", "estimatedHours": 3, "notes": "" },
+    { "id": "integrals-set", "subjectId": "calculus", "title": "Problem set 7: integrals", "dueInDays": -2, "status": "todo", "priority": "high", "estimatedHours": 4, "notes": "Problems 1 to 15 from chapter 7." },
+    { "id": "series-set", "subjectId": "calculus", "title": "Problem set 8: series", "dueInDays": 9, "status": "todo", "priority": "medium", "estimatedHours": 4, "notes": "" },
+    { "id": "midterm-review", "subjectId": "calculus", "title": "Midterm review notes", "dueInDays": -10, "status": "done", "priority": "low", "estimatedHours": null, "notes": "" },
+    { "id": "er-diagram", "subjectId": "databases", "title": "ER diagram for a library", "dueInDays": 0, "status": "in-progress", "priority": "high", "estimatedHours": 3, "notes": "" },
+    { "id": "sql-joins", "subjectId": "databases", "title": "SQL joins exercises", "dueInDays": 6, "status": "todo", "priority": "medium", "estimatedHours": 2, "notes": "" },
+    { "id": "presentation", "subjectId": "english-for-it", "title": "Presentation on cloud storage", "dueInDays": 1, "status": "done", "priority": "medium", "estimatedHours": 5, "notes": "10 slides, 5 minutes." }
+  ]
+}
